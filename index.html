@@ -572,12 +572,18 @@
             </div>
           </div>
 
-          <!-- Right: Send Us a Message Form (Powered by Formspree -> jasmin@jnjmoney.com) -->
+          <!-- Right: Send Us a Message Form (Powered by Formspree -> https://formspree.io/f/xaeozeye) -->
           <div class="md:col-span-6 p-5 sm:p-6 rounded-2xl bg-navyLight/75 border border-gold/35 shadow-lg">
             <h3 class="font-serif font-bold text-2xl text-white mb-1" data-i18n="msg_title">Send Us a Message</h3>
             <p class="text-xs text-cream/75 mb-4" data-i18n="msg_sub">Tell us a little about your business and how we can help.</p>
 
-            <form onsubmit="handleQuickMsg(event)" id="quick-msg-form" class="space-y-3">
+            <form
+              action="https://formspree.io/f/xaeozeye"
+              method="POST"
+              onsubmit="handleQuickMsg(event)"
+              id="quick-msg-form"
+              class="space-y-3"
+            >
               <!-- Honeypot spam trap -->
               <input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off" />
 
@@ -594,7 +600,7 @@
               <div>
                 <input
                   type="text"
-                  name="phone_or_email"
+                  name="email"
                   required
                   data-i18n-placeholder="ph_contact"
                   placeholder="Phone Number or Email Address"
@@ -768,7 +774,6 @@
        JAVASCRIPT: BILINGUAL DICTIONARY, MODAL & FORMSPREE SUBMIT
        ===================================================================== -->
   <script>
-    // Replace with your Formspree endpoint URL (e.g., 'https://formspree.io/f/xaeozeye')
     const FORMSPREE_ENDPOINT = 'https://formspree.io/f/xaeozeye';
     const CONTACT_EMAIL = 'jasmin@jnjmoney.com';
 
@@ -1016,12 +1021,16 @@
     function handleEmailClick() {
       const statusEl = document.getElementById('email-copy-status');
       try {
-        const tempInput = document.createElement('input');
-        tempInput.value = CONTACT_EMAIL;
-        document.body.appendChild(tempInput);
-        tempInput.select();
-        document.execCommand('copy');
-        document.body.removeChild(tempInput);
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(CONTACT_EMAIL).catch(function () {});
+        } else {
+          const tempInput = document.createElement('input');
+          tempInput.value = CONTACT_EMAIL;
+          document.body.appendChild(tempInput);
+          tempInput.select();
+          document.execCommand('copy');
+          document.body.removeChild(tempInput);
+        }
       } catch (err) {
         // Ignore clipboard restriction
       }
@@ -1052,22 +1061,20 @@
         errorEl.classList.add('hidden');
       }
 
-      if (!FORMSPREE_ENDPOINT || FORMSPREE_ENDPOINT.indexOf('https://formspree.io/f/xaeozeye') !== -1) {
-        if (errorEl) {
-          errorEl.textContent = currentLang === 'en'
-            ? 'Form endpoint not added yet. Call/text 662-587-2101 or email jasmin@jnjmoney.com.'
-            : 'Falta agregar el enlace de Formspree. Llame/envíe texto al 662-587-2101 o escriba a jasmin@jnjmoney.com.';
-          errorEl.classList.remove('hidden');
-        }
-        return;
-      }
-
       if (submitBtn) {
         submitBtn.disabled = true;
         submitBtn.textContent = currentLang === 'en' ? 'Sending...' : 'Enviando...';
       }
 
-      const payload = Object.fromEntries(new FormData(form).entries());
+      const formData = new FormData(form);
+      const payload = {};
+      formData.forEach(function (value, key) {
+        payload[key] = value;
+      });
+      payload._subject = 'New Inquiry from JNJ Management Website';
+      if (payload.email && payload.email.indexOf('@') !== -1) {
+        payload._replyto = payload.email;
+      }
 
       try {
         const res = await fetch(FORMSPREE_ENDPOINT, {
